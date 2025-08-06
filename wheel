@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Name Picker Wheel</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin: 0; padding: 20px; }
+    canvas { cursor: pointer; }
+    input, button { padding: 8px; font-size: 16px; }
+    ul { list-style: none; padding: 0; }
+    li { margin: 2px 0; }
+  </style>
+</head>
+<body>
+  <h2>Name Picker Wheel</h2>
+  <input id="nameInput" placeholder="Enter name">
+  <button id="addBtn">Add</button>
+  <ul id="namesList"></ul>
+  <canvas id="wheelCanvas" width="300" height="300"></canvas>
+  <p id="result"></p>
+
+  <script>
+    const canvas = document.getElementById("wheelCanvas");
+    const ctx = canvas.getContext("2d");
+    const radius = canvas.width / 2;
+    let names = [];
+    let rotation = 0;
+    let spinning = false;
+
+    const colors = ["#FF6384", "#36A2EB", "#FFCE56", "#8BC34A", "#FF9800", "#9C27B0"];
+
+    function drawWheel() {
+      const sliceAngle = 2 * Math.PI / names.length;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      names.forEach((name, i) => {
+        const angle = i * sliceAngle + rotation;
+        ctx.beginPath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.moveTo(radius, radius);
+        ctx.arc(radius, radius, radius, angle, angle + sliceAngle);
+        ctx.fill();
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(angle + sliceAngle / 2);
+        ctx.fillStyle = "white";
+        ctx.textAlign = "right";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText(name, radius - 10, 5);
+        ctx.restore();
+      });
+    }
+
+    function spinWheel() {
+      if (spinning || names.length < 2) return;
+      spinning = true;
+      let spins = Math.floor(Math.random() * 3) + 3;
+      let angle = Math.random() * 2 * Math.PI;
+      let totalRotation = spins * 2 * Math.PI + angle;
+      let duration = 3000;
+      let start = null;
+
+      function animateSpin(timestamp) {
+        if (!start) start = timestamp;
+        const elapsed = timestamp - start;
+        const progress = Math.min(elapsed / duration, 1);
+        rotation = totalRotation * easeOut(progress);
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animateSpin);
+        } else {
+          spinning = false;
+          const winnerIndex = Math.floor((names.length - ((rotation % (2 * Math.PI)) / (2 * Math.PI)) * names.length)) % names.length;
+          const winner = names[winnerIndex];
+          document.getElementById("result").textContent = "🎉 Winner: " + winner;
+          names.splice(winnerIndex, 1);
+          updateList();
+          drawWheel();
+        }
+      }
+      requestAnimationFrame(animateSpin);
+    }
+
+    function easeOut(t) {
+      return 1 - Math.pow(1 - t, 3);
+    }
+
+    function updateList() {
+      const ul = document.getElementById("namesList");
+      ul.innerHTML = "";
+      names.forEach(n => {
+        const li = document.createElement("li");
+        li.textContent = n;
+        ul.appendChild(li);
+      });
+    }
+
+    document.getElementById("addBtn").onclick = () => {
+      const input = document.getElementById("nameInput");
+      const name = input.value.trim();
+      if (name) {
+        names.push(name); // allows duplicates
+        input.value = "";
+        updateList();
+        drawWheel();
+      }
+    };
+
+    canvas.addEventListener("click", spinWheel);
+    drawWheel();
+  </script>
+</body>
+</html>
